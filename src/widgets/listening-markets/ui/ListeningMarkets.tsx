@@ -1,10 +1,8 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { VenueType } from '@/entities/venue';
-import {
-  useListeningMarkets,
-  type ListeningMarketSummary,
-} from '@/features/listening';
+import type { Market } from '@/entities/market';
+import { useListeningMarkets } from '@/features/listening';
 import { useErrorStore } from '@/features/errorHandling';
 
 // Composition widget: drives the listening-markets query, forwards any per-venue
@@ -52,7 +50,7 @@ export function ListeningMarkets() {
   );
 }
 
-function ListeningMarketList({ loading, markets }: { loading: boolean; markets: ListeningMarketSummary[] | null }) {
+function ListeningMarketList({ loading, markets }: { loading: boolean; markets: Market[] | null }) {
   if (loading) return <p style={{ color: '#8b949e', fontSize: 12 }}>Loading listening markets…</p>;
   if (markets === null) return null;
   if (markets.length === 0) {
@@ -62,23 +60,23 @@ function ListeningMarketList({ loading, markets }: { loading: boolean; markets: 
   return (
     <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
       {markets.map((market) => (
-        <ListeningMarketRow key={`${market.venue}:${market.identifier}`} market={market} />
+        <ListeningMarketRow key={`${market.venue()}:${market.marketIdentifier()}`} market={market} />
       ))}
     </ul>
   );
 }
 
-function ListeningMarketRow({ market }: { market: ListeningMarketSummary }) {
-  const chartTo = `/chart?venue=${encodeURIComponent(market.venue)}&id=${encodeURIComponent(market.identifier)}&outcome=YES`;
+function ListeningMarketRow({ market }: { market: Market }) {
+  const chartTo = `/chart?venue=${encodeURIComponent(market.venue())}&id=${encodeURIComponent(market.marketIdentifier())}&outcome=YES`;
 
   return (
     <li style={row}>
-      <span style={venueTag}>{VENUE_LABEL[market.venue]}</span>
+      <span style={venueTag}>{VENUE_LABEL[market.venue()]}</span>
 
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{market.title}</div>
+        <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{market.title()}</div>
         <div style={{ fontSize: 11, color: '#8b949e', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {market.subtitle || market.identifier}
+          {market.subtitle() || market.marketIdentifier()}
         </div>
       </div>
 

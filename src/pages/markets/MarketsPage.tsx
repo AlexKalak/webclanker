@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { createMarket } from '@/entities/market';
+import { createMarketIdentifier } from '@/entities/market';
 import { VenueType } from '@/entities/venue';
 import { BestBidAskStream } from '@/widgets/best-bid-ask-stream';
 import { EventMarkets, type EventWatchSelection } from '@/widgets/event-markets';
@@ -18,9 +18,10 @@ function selectionFromParams(params: URLSearchParams): EventWatchSelection | nul
 }
 
 // Page: composes the event-markets browser and the streaming chart. It owns the
-// selection, builds the concrete Market model, and hands it to the stream widget
-// — keeping the chart decoupled from any concrete market type. The selection
-// comes from an event's market row, or from URL params on a deep link.
+// selection and builds a MarketIdentifier from it — the chart only needs to
+// address the market, so a bare identifier (no DTO) is enough, which is what a
+// deep link carries. The selection comes from an event's market row, or from URL
+// params on a deep link.
 export function MarketsPage() {
   const [searchParams] = useSearchParams();
   const paramSelection = useMemo<EventWatchSelection | null>(
@@ -36,7 +37,7 @@ export function MarketsPage() {
   }, [paramSelection]);
 
   const market = useMemo(
-    () => (selection ? createMarket(selection.venue, selection.identifier) : null),
+    () => (selection ? createMarketIdentifier(selection.venue, selection.identifier) : null),
     [selection],
   );
 

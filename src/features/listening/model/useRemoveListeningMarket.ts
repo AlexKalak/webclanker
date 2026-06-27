@@ -1,9 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
-import type { Market, Outcome } from '@/entities/market';
+import type { MarketIdentifier, Outcome } from '@/entities/market';
 import { removeListeningMarket } from '../api/removeListeningMarket';
 
 export interface RemoveListeningMarketVariables {
-  market: Market;
+  market: MarketIdentifier;
   outcome: Outcome;
 }
 

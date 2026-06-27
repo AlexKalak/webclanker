@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { Market, Outcome } from '@/entities/market';
+import type { MarketIdentifier, Outcome } from '@/entities/market';
 import { fetchBestBidAskHistory } from '../api/fetchHistory';
 import { subscribeBestBidAsk } from '../api/stream';
 import { streamKey } from '../api/endpoints';
@@ -34,7 +34,7 @@ export interface UseBestBidAskStreamResult {
  * to the error feature (the entity must not depend on features).
  */
 export function useBestBidAskStream(
-  market: Market,
+  market: MarketIdentifier,
   outcome: Outcome,
   { onError }: UseBestBidAskStreamOptions = {},
 ): UseBestBidAskStreamResult {

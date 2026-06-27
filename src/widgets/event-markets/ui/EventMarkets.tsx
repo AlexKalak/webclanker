@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { VenueType } from '@/entities/venue';
-import { createMarket, type Outcome } from '@/entities/market';
-import { fetchEvent, type EventMarket } from '@/entities/event';
+import type { Market, Outcome } from '@/entities/market';
+import { fetchEvent } from '@/entities/event';
 import {
   listeningStatusKey,
   listeningStatusQueryKey,
@@ -151,7 +151,7 @@ interface EventMarketListProps {
   loading: boolean;
   venue: VenueType;
   title: string | null;
-  markets: EventMarket[] | null;
+  markets: Market[] | null;
   statusMap: ListeningStatusMap | undefined;
   onWatch: (selection: EventWatchSelection) => void;
   onListened: () => void;
@@ -169,7 +169,7 @@ function EventMarketList({ loading, venue, title, markets, statusMap, onWatch, o
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
         {markets.map((market) => (
           <EventMarketRow
-            key={market.identifier}
+            key={market.marketIdentifier()}
             venue={venue}
             market={market}
             statusMap={statusMap}
@@ -185,7 +185,7 @@ function EventMarketList({ loading, venue, title, markets, statusMap, onWatch, o
 
 interface EventMarketRowProps {
   venue: VenueType;
-  market: EventMarket;
+  market: Market;
   statusMap: ListeningStatusMap | undefined;
   onWatch: (selection: EventWatchSelection) => void;
   onListened: () => void;
@@ -197,10 +197,8 @@ function EventMarketRow({ venue, market, statusMap, onWatch, onListened, pushErr
   const addListening = useAddListeningMarket();
   const removeListening = useRemoveListeningMarket();
 
-  const marketModel = useMemo(() => createMarket(venue, market.identifier), [venue, market.identifier]);
-
   // Authoritative listening state for the selected outcome, from the backend.
-  const isListening = statusMap?.[listeningStatusKey(market.identifier, outcome)] ?? false;
+  const isListening = statusMap?.[listeningStatusKey(market.marketIdentifier(), outcome)] ?? false;
   const pending = addListening.isPending || removeListening.isPending;
 
   // Toggle the listening registration for the selected outcome, then refetch the
@@ -208,21 +206,21 @@ function EventMarketRow({ venue, market, statusMap, onWatch, onListened, pushErr
   const toggleListening = async () => {
     try {
       if (isListening) {
-        await removeListening.mutateAsync({ market: marketModel, outcome });
+        await removeListening.mutateAsync({ market, outcome });
       } else {
-        await addListening.mutateAsync({ market: marketModel, outcome });
+        await addListening.mutateAsync({ market, outcome });
       }
       onListened();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      pushError({ id: `listening:${venue}:${market.identifier}:${outcome}`, description: `Listening: ${message}` });
+      pushError({ id: `listening:${venue}:${market.marketIdentifier()}:${outcome}`, description: `Listening: ${message}` });
     }
   };
 
   return (
     <li style={row}>
       <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-        {market.label}
+        {market.label()}
       </span>
 
       <select value={outcome} onChange={(e) => setOutcome(e.target.value as Outcome)} style={input}>
@@ -230,7 +228,7 @@ function EventMarketRow({ venue, market, statusMap, onWatch, onListened, pushErr
         <option value="NO">NO</option>
       </select>
 
-      <button type="button" style={button} onClick={() => onWatch({ venue, identifier: market.identifier, outcome })}>
+      <button type="button" style={button} onClick={() => onWatch({ venue, identifier: market.marketIdentifier(), outcome })}>
         Watch chart
       </button>
 

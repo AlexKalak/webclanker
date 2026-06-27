@@ -15,10 +15,7 @@ export {
 } from './model/useEventListeningStatus';
 export type { ListeningStatusTarget } from './model/useEventListeningStatus';
 export { fetchListeningMarkets } from './api/fetchListeningMarkets';
-export type {
-  ListeningMarketSummary,
-  ListeningMarketsResult,
-} from './api/fetchListeningMarkets';
+export type { ListeningMarketsResult } from './api/fetchListeningMarkets';
 export {
   useListeningMarkets,
   listeningMarketsQueryKey,

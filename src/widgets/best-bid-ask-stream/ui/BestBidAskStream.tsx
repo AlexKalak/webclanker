@@ -1,4 +1,4 @@
-import type { Market, Outcome } from '@/entities/market';
+import type { MarketIdentifier, Outcome } from '@/entities/market';
 import { BestBidAskChart, streamKey, useBestBidAskStream } from '@/entities/best-bid-ask';
 import { useErrorStore } from '@/features/errorHandling';
 
@@ -6,7 +6,7 @@ import { useErrorStore } from '@/features/errorHandling';
 // hook, forwards any errors to the error feature, and renders the pure chart.
 // All data and presentation logic lives in the entity; this slice is wiring.
 export interface BestBidAskStreamProps {
-  market: Market;
+  market: MarketIdentifier;
   outcome: Outcome;
 }
 

@@ -1,27 +1,40 @@
-// Domain model for a prediction market. Widgets and the data layer depend only
-// on the `Market` interface, never on a concrete venue type, so they stay
-// venue-agnostic. The concrete classes know how to identify themselves and how
-// to address themselves in their venue's API (via query params).
+// Full, DTO-backed domain model for a prediction market. A `Market` extends the
+// `MarketIdentifier` addressing contract and adds descriptive accessors over the
+// venue DTO. It is the single model reused across listening markets, event
+// markets, and future market-bearing API calls. Because the whole DTO is
+// retained, future accessors (e.g. fullDescription, outcomes) can be added
+// without touching constructors or call sites.
 import { VenueType } from '@/entities/venue';
+import type { KalshiMarketDTO, PolymarketMarketDTO } from '../api/dto';
+import type { MarketIdentifier } from './identifier';
 
 export type Outcome = 'YES' | 'NO';
 
-export interface Market {
-  venue(): VenueType;
-  /** Human-readable identifier used for labels and stream keys. */
-  marketIdentifier(): string;
-  /** Venue-specific query parameters that address this market in its API. */
-  queryParams(): Record<string, string>;
+export interface Market extends MarketIdentifier {
+  /** Primary display title. */
+  title(): string;
+  /** Secondary display line (status / slug / subtitle). */
+  subtitle(): string;
+  /** Composed single-line label for compact rows. */
+  label(): string;
+  /** Key of the event this market belongs to (EventTicker / Slug). */
+  eventKey(): string;
+  // Future extension points, trivially added from the retained DTO:
+  //   fullDescription(): string;
+  //   outcomes(): ...
 }
 
 export class KalshiMarket implements Market {
-  readonly marketTicker: string;
+  readonly dto: KalshiMarketDTO;
+  private readonly ticker: string;
 
-  constructor(marketTicker: string) {
-    if (!marketTicker.trim()) {
-      throw new Error('KalshiMarket: marketTicker is required');
+  constructor(dto: KalshiMarketDTO) {
+    const ticker = dto.Ticker?.trim();
+    if (!ticker) {
+      throw new Error('KalshiMarket: Ticker is required');
     }
-    this.marketTicker = marketTicker.trim();
+    this.dto = dto;
+    this.ticker = ticker;
   }
 
   venue(): VenueType {
@@ -29,22 +42,42 @@ export class KalshiMarket implements Market {
   }
 
   marketIdentifier(): string {
-    return this.marketTicker;
+    return this.ticker;
   }
 
   queryParams(): Record<string, string> {
-    return { marketTicker: this.marketTicker };
+    return { marketTicker: this.ticker };
+  }
+
+  title(): string {
+    return this.dto.Title?.trim() || this.ticker;
+  }
+
+  subtitle(): string {
+    return this.dto.Subtitle?.trim() || this.dto.Status?.trim() || '';
+  }
+
+  label(): string {
+    const parts = [this.dto.Title?.trim(), this.dto.Subtitle?.trim()].filter(Boolean);
+    return parts.join(' · ') || this.ticker;
+  }
+
+  eventKey(): string {
+    return this.dto.EventTicker?.trim() || '';
   }
 }
 
 export class PolymarketMarket implements Market {
-  readonly conditionId: string;
+  readonly dto: PolymarketMarketDTO;
+  private readonly conditionId: string;
 
-  constructor(conditionId: string) {
-    if (!conditionId.trim()) {
-      throw new Error('PolymarketMarket: conditionId is required');
+  constructor(dto: PolymarketMarketDTO) {
+    const conditionId = dto.ConditionID?.trim();
+    if (!conditionId) {
+      throw new Error('PolymarketMarket: ConditionID is required');
     }
-    this.conditionId = conditionId.trim();
+    this.dto = dto;
+    this.conditionId = conditionId;
   }
 
   venue(): VenueType {
@@ -58,14 +91,30 @@ export class PolymarketMarket implements Market {
   queryParams(): Record<string, string> {
     return { conditionId: this.conditionId };
   }
+
+  title(): string {
+    return this.dto.Question?.trim() || this.conditionId;
+  }
+
+  subtitle(): string {
+    return this.dto.Closed ? 'Closed' : this.dto.Slug?.trim() || '';
+  }
+
+  label(): string {
+    return this.dto.Question?.trim() || this.conditionId;
+  }
+
+  eventKey(): string {
+    return this.dto.Slug?.trim() || '';
+  }
 }
 
-/** Build a concrete Market from a venue type and its raw identifier. */
-export function createMarket(venue: VenueType, identifier: string): Market {
-  switch (venue) {
-    case VenueType.Kalshi:
-      return new KalshiMarket(identifier);
-    case VenueType.Polymarket:
-      return new PolymarketMarket(identifier);
-  }
+/** Build a Kalshi `Market` from its DTO. */
+export function marketFromKalshiDTO(dto: KalshiMarketDTO): KalshiMarket {
+  return new KalshiMarket(dto);
+}
+
+/** Build a Polymarket `Market` from its DTO. */
+export function marketFromPolymarketDTO(dto: PolymarketMarketDTO): PolymarketMarket {
+  return new PolymarketMarket(dto);
 }

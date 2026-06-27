@@ -1,52 +1,37 @@
 import { VenueType, venueHttpBase } from '@/entities/venue';
-import { type KalshiMarketDTO, type PolymarketMarketDTO } from '@/entities/market';
+import {
+  marketFromKalshiDTO,
+  marketFromPolymarketDTO,
+  type KalshiMarketDTO,
+  type Market,
+  type PolymarketMarketDTO,
+} from '@/entities/market';
 
 // `GET /listening-markets/all` returns the venue's full `domain.Market` array —
 // the same shape the events endpoint nests — so we reuse the canonical market
-// DTOs from the market entity and project out just what the listing needs.
-
-/** A market the backend is currently listening to, normalized across venues.
- *  `identifier` is the venue identifier used to build a `Market` model
- *  (marketTicker for Kalshi, conditionId for Polymarket) — it matches the chart
- *  stream contract, so a row can deep-link straight to the chart page. */
-export interface ListeningMarketSummary {
-  venue: VenueType;
-  identifier: string;
-  /** Venue event key (Kalshi event ticker / Polymarket slug) for context. */
-  eventKey: string;
-  title: string;
-  subtitle: string;
-}
+// DTOs and build full `Market` models. A row addresses the chart through the
+// model's own identifier methods, and descriptive data (title/subtitle/…) comes
+// straight off the retained DTO.
 
 /** Markets gathered from every venue, plus any per-venue load failures so the
  *  page can still show the venues that succeeded. */
 export interface ListeningMarketsResult {
-  markets: ListeningMarketSummary[];
+  markets: Market[];
   errors: { venue: VenueType; message: string }[];
 }
 
-function toKalshiSummary(dto: KalshiMarketDTO): ListeningMarketSummary {
-  return {
-    venue: VenueType.Kalshi,
-    identifier: dto.Ticker,
-    eventKey: dto.EventTicker,
-    title: dto.Title || dto.Ticker,
-    subtitle: dto.Subtitle || dto.Status,
-  };
+/** Build full `Market` models from a venue's DTO array, dropping any DTO that
+ *  lacks the venue identifier the model requires. */
+function toKalshiMarkets(dtos: KalshiMarketDTO[]): Market[] {
+  return dtos.filter((dto) => dto.Ticker?.trim()).map(marketFromKalshiDTO);
 }
 
-function toPolymarketSummary(dto: PolymarketMarketDTO): ListeningMarketSummary {
-  return {
-    venue: VenueType.Polymarket,
-    identifier: dto.ConditionID,
-    eventKey: dto.Slug,
-    title: dto.Question || dto.ConditionID,
-    subtitle: dto.Closed ? 'Closed' : dto.Slug,
-  };
+function toPolymarketMarkets(dtos: PolymarketMarketDTO[]): Market[] {
+  return dtos.filter((dto) => dto.ConditionID?.trim()).map(marketFromPolymarketDTO);
 }
 
 /** Load every market a single venue is currently listening to. */
-async function fetchVenueListeningMarkets(venue: VenueType): Promise<ListeningMarketSummary[]> {
+async function fetchVenueListeningMarkets(venue: VenueType): Promise<Market[]> {
   const response = await fetch(`${venueHttpBase(venue)}/listening-markets/all`);
   if (!response.ok) {
     const body = await response.text().catch(() => '');
@@ -57,10 +42,10 @@ async function fetchVenueListeningMarkets(venue: VenueType): Promise<ListeningMa
 
   if (venue === VenueType.Kalshi) {
     const dtos = (await response.json()) as KalshiMarketDTO[] | null;
-    return (dtos ?? []).map(toKalshiSummary);
+    return toKalshiMarkets(dtos ?? []);
   }
   const dtos = (await response.json()) as PolymarketMarketDTO[] | null;
-  return (dtos ?? []).map(toPolymarketSummary);
+  return toPolymarketMarkets(dtos ?? []);
 }
 
 /** Load all listening markets across venues. A venue that fails does not hide

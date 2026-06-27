@@ -138,36 +138,45 @@ class KalshiMarket {
 
 ## Domain model (formerly "domain plugin")
 Domain interfaces wire up presentation and data access so that components are independent of
-the concrete market type.
+the concrete market type. The market entity splits this into two contracts:
+
+- `MarketIdentifier` — the minimal **addressing** contract (venue, identifier, query params).
+  A bare identifier (e.g. from a deep-link URL `?venue=&id=`) is enough to build one, with no
+  DTO. The data/stream layers (`bestbidask`, listening add/remove) depend only on this, so they
+  work whether they are handed a bare identifier or a full market.
+- `Market` — the **full, DTO-backed** model. It `extends MarketIdentifier` and adds descriptive
+  accessors over the retained venue DTO (`title()`, `subtitle()`, `label()`, `eventKey()`, and
+  future ones like `fullDescription()`/`outcomes()`). Because the whole DTO is kept, new
+  accessors are added without touching constructors or call sites. This single model is reused
+  everywhere markets arrive with data: listening markets, event markets, and future calls — no
+  more per-call summary types.
 
 ```ts
-interface Market {
+interface MarketIdentifier {
+    venue(): VenueType
     marketIdentifier(): string
+    queryParams(): Record<string, string>
 }
 
-class KalshiMarket implements Market {
-    marketTicker: string
-
-    marketIdentifier(): string {
-        return this.marketTicker
-    }
-    marketType(): MarketType { return MarketType.Kalshi }
+interface Market extends MarketIdentifier {
+    title(): string
+    subtitle(): string
+    label(): string
+    eventKey(): string
 }
-class PolymarketMarket implements Market {
-    conditionId: string
 
-    marketIdentifier(): string {
-        return this.conditionId
-    }
-    marketType(): MarketType {
-        return MarketType.Polymarket
-    }
-}
+// Addressing-only (bare identifier, no DTO) — e.g. chart deep link.
+class KalshiMarketIdentifier implements MarketIdentifier { /* holds marketTicker */ }
+createMarketIdentifier(venue, identifier)
+
+// Full model (DTO-backed) — reused across listening / event / future calls.
+class KalshiMarket implements Market { constructor(dto: KalshiMarketDTO) { /* validates */ } }
+marketFromKalshiDTO(dto) / marketFromPolymarketDTO(dto)
 ```
 
-So presentation is not related to the market type.
-Which market data to use is decided outside by passing the selected entity's data into the
-component as props.
+So presentation is not related to the market type. A `Market` is always usable where a
+`MarketIdentifier` is required (it extends it), and which market to use is decided outside by
+passing the selected entity's data into the component as props.
 
 ## Entity presentation (formerly "display plugin")
 Pure presentation bound to a single entity lives in that entity's `ui` segment.
@@ -202,9 +211,10 @@ export function BestBidAskStream({ market, outcome }) {
 }
 ```
 
-A page mounts the composition widget and owns the selection, building the concrete `Market`
-model and handing it to the widget — keeping everything below decoupled from any concrete
-market type.
+A page mounts the composition widget and owns the selection. The chart only needs to address
+the market, so the page builds a `MarketIdentifier` from the selection (a bare identifier is
+enough — that is what a deep link carries) and hands it to the widget, keeping everything below
+decoupled from any concrete market type.
 
 ## Final must have directories
 ```
@@ -228,8 +238,8 @@ src/
       ui/
   entities/
     market/
-      model/      (Market, KalshiMarket, PolymarketMarket, MarketType)
-      api/        (KalshiMarketDTO, converters)
+      model/      (MarketIdentifier + identifiers; Market + KalshiMarket/PolymarketMarket)
+      api/        (KalshiMarketDTO, PolymarketMarketDTO)
       lib/
     best-bid-ask/
       model/      (zustand store, selectors, dedupe types, useBestBidAskStream hook)

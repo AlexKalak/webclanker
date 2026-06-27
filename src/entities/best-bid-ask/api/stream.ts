@@ -1,4 +1,4 @@
-import type { Market, Outcome } from '@/entities/market';
+import type { MarketIdentifier, Outcome } from '@/entities/market';
 import { subscribeWs } from '@/shared/api/ws';
 import { streamUrl } from './endpoints';
 import type { BestBidAskUpdateDTO } from './dto';
@@ -16,7 +16,7 @@ export interface BestBidAskStreamHandlers {
  * skipped. Returns an unsubscribe function.
  */
 export function subscribeBestBidAsk(
-  market: Market,
+  market: MarketIdentifier,
   outcome: Outcome,
   handlers: BestBidAskStreamHandlers,
 ): () => void {

@@ -1,14 +1,9 @@
 // Public model produced from a venue event DTO. An event groups one or more
-// markets; each market exposes the raw venue identifier needed to build a
-// `Market` model (conditionId for Polymarket, marketTicker for Kalshi) plus a
-// human-readable label for the row.
-export interface EventMarket {
-  /** Venue identifier: conditionId (Polymarket) or marketTicker (Kalshi). */
-  identifier: string;
-  label: string;
-}
+// markets; each is a full `Market` model carrying its venue DTO, so a row can
+// address the chart / listening API and render descriptive text from one object.
+import type { Market } from '@/entities/market';
 
 export interface EventDetails {
   title: string;
-  markets: EventMarket[];
+  markets: Market[];
 }
