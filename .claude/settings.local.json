@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(rm -rf src/features/best-bid-ask-stream)",
+      "Bash(grep -rn \"features/best-bid-ask-stream\" src)",
+      "Bash(npx tsc *)"
+    ]
+  }
+}

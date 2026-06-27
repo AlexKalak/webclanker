@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# TypeScript incremental build info
+*.tsbuildinfo
+
+# Local env (backend targets for the dev proxy)
+.env
+.env.local
+.env.*.local
+
+# Editor / OS
+.DS_Store
+*.log

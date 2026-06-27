@@ -1,0 +1,11 @@
+/* App-wide dark theme chrome. `color-scheme: dark` also themes native form
+   controls (select/input), scrollbars and focus rings to match. */
+:root {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: #0d1117;
+  color: #e6edf3;
+}
